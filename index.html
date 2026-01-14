@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Appointment Booking System</title>
+    <style>
+        body { font-family: Georgia, 'Times New Roman', Times, serif; background:#f2f2f2; display:flex; justify-content:center; align-items:center; height:100vh; }
+        form { background:#fff; padding:25px; width:350px; border-radius:8px; }
+        label { display:block; margin-top:10px; font-weight:bold; }
+        input, button { width:100%; padding:8px; margin-top:5px; }
+        button { background:#000; color:white; border:none; margin-top:15px; cursor:pointer; }
+        #msg { margin-top:10px; text-align:center; font-weight:bold; color:red; }
+    </style>
+</head>
+<body>
+
+<form id="form">
+    <h2>Appointment Booking Form</h2>
+
+    <label>Name</label>
+    <input type="text" name="name" required>
+
+    <label>Email</label>
+    <input type="email" name="email" required>
+
+    <label>Date</label>
+    <input type="date" name="date" id="dateInput" required>
+
+    <label>Day</label>
+    <input type="text" name="day" id="dayInput" readonly placeholder="Day will auto-select">
+
+    <label>Time</label>
+    <input type="time" name="time" required>
+
+    <button type="submit">Book</button>
+    <div id="msg"></div>
+</form>
+
+<script>
+const form = document.getElementById("form");
+const msg = document.getElementById("msg");
+const dateInput = document.getElementById("dateInput");
+const dayInput = document.getElementById("dayInput");
+
+// Disable past dates
+const today = new Date().toISOString().split('T')[0];
+dateInput.setAttribute("min", today);
+
+// Auto-fill day based on selected date
+dateInput.addEventListener("change", () => {
+    const selectedDate = new Date(dateInput.value);
+    const daysOfWeek = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    dayInput.value = daysOfWeek[selectedDate.getDay()];
+});
+
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const data = {
+        name: form.name.value.trim(),
+        email: form.email.value.trim(),
+        day: dayInput.value,
+        date: dateInput.value,
+        time: form.time.value
+    };
+
+    // Simple frontend validation
+    if (!/^[A-Za-z\s]+$/.test(data.name)) { msg.innerText = "Name must be letters only"; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) { msg.innerText = "Invalid email"; return; }
+    if (!data.date || !data.time) { msg.innerText = "Date & time required"; return; }
+
+    // Send to backend
+    const res = await fetch("/appointment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+    msg.style.color = "green";
+    msg.innerText = result.message;
+    form.reset();
+    dayInput.value = ""; // clear auto-filled day
+});
+</script>
+
+</body>
+</html>
